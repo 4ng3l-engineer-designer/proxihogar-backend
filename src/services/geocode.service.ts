@@ -22,6 +22,7 @@ interface GoogleAddressComponent {
 interface GoogleGeocodeResultItem {
   formatted_address: string;
   address_components?: GoogleAddressComponent[];
+  types?: string[];
 }
 
 interface GoogleGeocodeApiResponse {
@@ -65,9 +66,22 @@ export class GeocodeService {
       throw new HttpError(502, "Error al consultar servicio de geocodificación");
     }
 
-    const primary = data.results[0];
+    const primary =
+      data.results.find(
+        (r) =>
+          !r.types?.includes("plus_code") &&
+          (r.types?.includes("street_address") ||
+            r.types?.includes("premise") ||
+            r.types?.includes("route"))
+      ) ??
+      data.results.find((r) => !r.types?.includes("plus_code")) ??
+      data.results[0];
 
     const findComponent = (type: string): string | null => {
+      const primaryMatch = primary.address_components?.find((c) => c.types.includes(type));
+      if (primaryMatch?.long_name) {
+        return primaryMatch.long_name;
+      }
       for (const item of data.results!) {
         const match = item.address_components?.find((c) => c.types.includes(type));
         if (match?.long_name) {
