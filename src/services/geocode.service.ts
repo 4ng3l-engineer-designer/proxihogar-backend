@@ -3,6 +3,9 @@ import { HttpError } from "../utils/errors";
 
 export interface ReverseGeocodeResult {
   direccion: string;
+  calle: string | null;
+  numero: string | null;
+  urbanizacion: string | null;
   distrito: string | null;
   provincia: string | null;
   departamento: string | null;
@@ -66,15 +69,19 @@ export class GeocodeService {
       throw new HttpError(502, "Error al consultar servicio de geocodificación");
     }
 
+    const PLUS_CODE = /^[23456789CFGHJMPQRVWX]{4,8}\+[23456789CFGHJMPQRVWX]{2,3}\b/i;
+    const sinPlus = (r: GoogleGeocodeResultItem) =>
+      !r.types?.includes("plus_code") && !PLUS_CODE.test(r.formatted_address ?? "");
+
     const primary =
       data.results.find(
         (r) =>
-          !r.types?.includes("plus_code") &&
+          sinPlus(r) &&
           (r.types?.includes("street_address") ||
             r.types?.includes("premise") ||
             r.types?.includes("route"))
       ) ??
-      data.results.find((r) => !r.types?.includes("plus_code")) ??
+      data.results.find(sinPlus) ??
       data.results[0];
 
     const findComponent = (type: string): string | null => {
@@ -93,6 +100,12 @@ export class GeocodeService {
 
     return {
       direccion: primary.formatted_address,
+      calle: findComponent("route"),
+      numero: findComponent("street_number"),
+      urbanizacion:
+        findComponent("neighborhood") ??
+        findComponent("sublocality_level_1") ??
+        findComponent("sublocality"),
       distrito: findComponent("locality"),
       provincia: findComponent("administrative_area_level_2"),
       departamento: findComponent("administrative_area_level_1"),
