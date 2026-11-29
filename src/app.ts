@@ -7,6 +7,7 @@ import technicianRoutes from "./routes/technician.routes";
 import districtRoutes from "./routes/district.routes";
 import requestRoutes from "./routes/request.routes";
 import requestStatusRoutes from "./routes/requestStatus.routes";
+import geocodeRoutes from "./routes/geocode.routes";
 
 const app: Application = express();
 
@@ -22,5 +23,6 @@ app.use("/api/technicians", technicianRoutes);
 app.use("/api/districts", districtRoutes);
 app.use("/api/requests", requestRoutes);
 app.use("/api/request-statuses", requestStatusRoutes);
+app.use("/api/geocode", geocodeRoutes);
 
 export default app;
