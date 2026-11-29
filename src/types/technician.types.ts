@@ -23,6 +23,7 @@ export interface TecnicoResponse {
   calificacion: number;
   cantidadResenas: number;
   cantidadTrabajos: number;
+  nivel: string;
   distanceKm: number; // Campo único de distancia (sin duplicados)
   distanciaTexto?: string;
   tiempoLlegada: string;
@@ -51,6 +52,7 @@ export interface TecnicoProfileResponse {
   calificacion: number;
   cantidadResenas: number;
   cantidadTrabajos: number;
+  nivel: string;
   tarifaBase: number | null;
   moneda: string;
   tarifaTexto: string;

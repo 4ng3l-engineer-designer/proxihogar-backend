@@ -281,6 +281,13 @@ export class RequestRepository {
         },
       });
 
+      if (nextStatus === RequestStatus.COMPLETED) {
+        await tx.technician.update({
+          where: { id: current.technicianId },
+          data: { cantidadTrabajos: { increment: 1 } },
+        });
+      }
+
       const updated = await tx.request.update({
         where: { id },
         data: {

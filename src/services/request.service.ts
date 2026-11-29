@@ -29,6 +29,7 @@ import { getChatAccess, getInitials } from "../utils/chatAccess";
 import { emitChatMessage, emitChatRead, emitRequestStatus } from "../realtime/socket";
 import { routingService } from "./routing.service";
 import { mapOrdenTrabajoResumen } from "./workOrder.service";
+import { calcularNivel } from "./nivel.service";
 import { formatReviewResponse } from "../types/review.types";
 import {
   createSignedStorageUrl,
@@ -346,6 +347,11 @@ export class RequestService {
       technicianId: assignedTechId,
       motivo: validMotivo,
     });
+
+    // Si se completó el trabajo, recalcular nivel del técnico
+    if (nextStatus === RequestStatus.COMPLETED) {
+      await calcularNivel(updated.technicianId);
+    }
 
     const mappedResponse = this.mapToResponse(updated);
     mappedResponse.cliente = {

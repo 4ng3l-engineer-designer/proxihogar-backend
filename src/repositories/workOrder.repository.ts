@@ -183,6 +183,11 @@ export class WorkOrderRepository {
         },
       });
 
+      await tx.technician.update({
+        where: { id: completedRequest.technicianId },
+        data: { cantidadTrabajos: { increment: 1 } },
+      });
+
       return { order: paidOrder, request: completedRequest };
     });
   }

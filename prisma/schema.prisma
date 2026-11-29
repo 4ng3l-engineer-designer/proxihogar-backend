@@ -118,6 +118,7 @@ model Technician {
   calificacion     Float       @default(5.0)
   cantidadResenas  Int         @default(0)
   cantidadTrabajos Int         @default(0)
+  nivel            String      @default("BRONCE")
   tarifaBase         Float?
   radioCobertura     Float?
   ubicacion          String      // Ej: "Lurín, Lima"

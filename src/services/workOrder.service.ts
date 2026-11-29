@@ -13,6 +13,7 @@ import {
 import { HttpError } from "../utils/errors";
 import { formatTarifa, MONEDA } from "../utils/currency";
 import { emitRequestStatus, emitWorkOrderPaid, emitWorkOrderSent } from "../realtime/socket";
+import { calcularNivel } from "./nivel.service";
 
 export function mapOrdenTrabajoResumen(order: WorkOrder): OrdenTrabajoResumen {
   const items = Array.isArray(order.items) ? (order.items as unknown as WorkOrderItemDto[]) : [];
@@ -183,6 +184,8 @@ export class WorkOrderService {
       paymentMethod: paymentMethod as PaymentMethod,
       paymentReference: validRef,
     });
+
+    await calcularNivel(request.technicianId);
 
     const mappedOrder = this.mapWorkOrderResponse(order);
     const mappedRequest = this.requestService.mapRequestToResponse(request);

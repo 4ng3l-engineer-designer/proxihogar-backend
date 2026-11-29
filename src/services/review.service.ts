@@ -6,6 +6,7 @@ import { TechnicianRepository } from "../repositories/technician.repository";
 import { HttpError } from "../utils/errors";
 import { getInitials } from "../utils/chatAccess";
 import { emitReviewNew } from "../realtime/socket";
+import { calcularNivel } from "./nivel.service";
 import {
   ReviewItemResponse,
   TechnicianReviewsListResponse,
@@ -100,6 +101,8 @@ export class ReviewService {
       comentario: trimmedComentario,
       tags: parsedTags,
     });
+
+    await calcularNivel(request.technicianId);
 
     const formatted = formatReviewResponse(review);
     emitReviewNew(requestId, formatted);
