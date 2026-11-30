@@ -58,6 +58,7 @@ export async function calcularNivel(tecnicoId: string): Promise<NivelTecnico> {
       id: true,
       nivel: true,
       cantidadTrabajos: true,
+      cantidadResenas: true,
       calificacion: true,
     },
   });
@@ -67,6 +68,12 @@ export async function calcularNivel(tecnicoId: string): Promise<NivelTecnico> {
   }
 
   const nivelActual = normalizeNivel(tech.nivel);
+
+  // Un técnico sin reseñas no puede subir de nivel aunque tenga calificación por defecto (5.0)
+  if (tech.cantidadResenas === 0) {
+    return nivelActual;
+  }
+
   const nivelCalculado = evaluarNivelPorMetricas(tech.cantidadTrabajos, tech.calificacion);
 
   if (NIVEL_ORDER[nivelCalculado] > NIVEL_ORDER[nivelActual]) {
