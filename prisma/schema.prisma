@@ -138,6 +138,7 @@ model Technician {
   category         Category?   @relation(fields: [categoriaId], references: [id])
   resenas          Review[]
   solicitudes      Request[]
+  metodosCobro     TechnicianPaymentMethod[]
 
   @@index([disponible])
   @@index([latitude, longitude])
@@ -257,4 +258,26 @@ model WorkOrder {
   request          Request         @relation(fields: [requestId], references: [id], onDelete: Cascade)
 
   @@map("work_orders")
+}
+
+// ── MÉTODOS DE COBRO DEL TÉCNICO ──
+
+model TechnicianPaymentMethod {
+  id            String     @id @default(uuid())
+  tecnicoId     String
+  tipo          String     // EFECTIVO, YAPE, PLIN, TRANSFERENCIA
+  numeroCelular String?
+  titularNombre String?
+  banco         String?
+  numeroCuenta  String?
+  cci           String?
+  activo        Boolean    @default(true)
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  // Relaciones
+  technician    Technician @relation(fields: [tecnicoId], references: [id], onDelete: Cascade)
+
+  @@unique([tecnicoId, tipo])
+  @@map("payment_methods")
 }
