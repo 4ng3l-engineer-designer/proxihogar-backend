@@ -86,6 +86,8 @@ export interface RequestResponse {
   estado: EstadoSolicitudResponse;
   chat: ChatAccessInfo;
   ordenTrabajo: OrdenTrabajoResumen | null;
+  firmaUrl?: string | null;
+  firmadoAt?: Date | null;
   resena?: ReviewItemResponse | null;
   mensajesNoLeidos?: number;
   ultimoMensaje?: UltimoMensajeResumen | null;
@@ -112,6 +114,8 @@ export interface WorkerRequestResponse {
   estado: EstadoSolicitudResponse;
   chat: ChatAccessInfo;
   ordenTrabajo: OrdenTrabajoResumen | null;
+  firmaUrl?: string | null;
+  firmadoAt?: Date | null;
   resena?: ReviewItemResponse | null;
   mensajesNoLeidos?: number;
   ultimoMensaje?: UltimoMensajeResumen | null;

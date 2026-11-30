@@ -89,11 +89,16 @@ export class PaymentService {
         clientId: true,
         technicianId: true,
         status: true,
+        firmadoAt: true,
       },
     });
 
     if (!request || request.clientId !== clientUserId) {
       throw new HttpError(404, "Solicitud no encontrada.");
+    }
+
+    if (!request.firmadoAt) {
+      throw new HttpError(400, "Debe firmar conformidad antes de reportar el pago");
     }
 
     if (request.status !== RequestStatus.PENDING_PAYMENT) {

@@ -520,6 +520,8 @@ export class RequestService {
       }),
       chat: getChatAccess(r.status),
       ordenTrabajo: r.workOrder ? mapOrdenTrabajoResumen(r.workOrder) : null,
+      firmaUrl: r.firmaUrl ?? null,
+      firmadoAt: r.firmadoAt ?? null,
     };
   }
 
@@ -1263,6 +1265,8 @@ export class RequestService {
       }),
       chat: getChatAccess(request.status),
       ordenTrabajo: request.workOrder ? mapOrdenTrabajoResumen(request.workOrder) : null,
+      firmaUrl: request.firmaUrl ?? null,
+      firmadoAt: request.firmadoAt ?? null,
     };
   }
 }

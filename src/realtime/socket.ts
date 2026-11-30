@@ -201,3 +201,12 @@ export function emitPaymentRejected(
     io.to(`request:${requestId}`).emit("payment:rejected", payload);
   }
 }
+
+export function emitFirmaReceived(
+  requestId: string,
+  payload: { requestId: string; firmaUrl: string }
+): void {
+  if (io) {
+    io.to(`request:${requestId}`).emit("firma:received", payload);
+  }
+}

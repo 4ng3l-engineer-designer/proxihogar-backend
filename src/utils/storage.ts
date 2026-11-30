@@ -61,10 +61,11 @@ function getBucketName(): string {
 export async function uploadToStorage(
   filePath: string,
   buffer: Buffer,
-  contentType: string
+  contentType: string,
+  bucketOverride?: string
 ): Promise<void> {
   const client = getSupabaseClient();
-  const bucket = getBucketName();
+  const bucket = bucketOverride?.trim() || getBucketName();
 
   const { error } = await client.storage.from(bucket).upload(filePath, buffer, {
     contentType,
@@ -81,10 +82,11 @@ export async function uploadToStorage(
  */
 export async function createSignedStorageUrl(
   filePath: string,
-  expiresInSeconds: number = SIGNED_URL_EXPIRES_SECONDS
+  expiresInSeconds: number = SIGNED_URL_EXPIRES_SECONDS,
+  bucketOverride?: string
 ): Promise<{ url: string; expiraEn: Date }> {
   const client = getSupabaseClient();
-  const bucket = getBucketName();
+  const bucket = bucketOverride?.trim() || getBucketName();
 
   const { data, error } = await client.storage
     .from(bucket)
@@ -104,14 +106,17 @@ export async function createSignedStorageUrl(
 /**
  * Elimina uno o más archivos del bucket de Supabase Storage.
  */
-export async function deleteFromStorage(filePaths: string[]): Promise<void> {
+export async function deleteFromStorage(
+  filePaths: string[],
+  bucketOverride?: string
+): Promise<void> {
   const validPaths = filePaths.filter((p) => typeof p === "string" && p.trim() !== "");
   if (validPaths.length === 0) {
     return;
   }
 
   const client = getSupabaseClient();
-  const bucket = getBucketName();
+  const bucket = bucketOverride?.trim() || getBucketName();
 
   const { error } = await client.storage.from(bucket).remove(validPaths);
   if (error) {
