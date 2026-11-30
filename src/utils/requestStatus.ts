@@ -36,6 +36,24 @@ export const STATUS_CONFIG: Record<RequestStatus, StatusMeta> = {
     paso: 4,
     color: "#0EA5E9", // Cyan / Celeste
   },
+  [RequestStatus.PENDING_PAYMENT]: {
+    codigo: RequestStatus.PENDING_PAYMENT,
+    texto: "Pendiente de pago",
+    paso: 4,
+    color: "#F59E0B", // Ámbar
+  },
+  [RequestStatus.PAYMENT_REPORTED]: {
+    codigo: RequestStatus.PAYMENT_REPORTED,
+    texto: "Pago reportado",
+    paso: 4,
+    color: "#6366F1", // Índigo
+  },
+  [RequestStatus.PAYMENT_REJECTED]: {
+    codigo: RequestStatus.PAYMENT_REJECTED,
+    texto: "Pago rechazado",
+    paso: 4,
+    color: "#EF4444", // Rojo
+  },
   [RequestStatus.COMPLETED]: {
     codigo: RequestStatus.COMPLETED,
     texto: "Finalizado",
@@ -67,7 +85,10 @@ export const WORKER_ALLOWED_TRANSITIONS: Record<RequestStatus, RequestStatus[]> 
   [RequestStatus.PENDING]: [RequestStatus.ACCEPTED, RequestStatus.CANCELLED],
   [RequestStatus.ACCEPTED]: [RequestStatus.ON_THE_WAY],
   [RequestStatus.ON_THE_WAY]: [RequestStatus.IN_PROGRESS],
-  [RequestStatus.IN_PROGRESS]: [RequestStatus.COMPLETED],
+  [RequestStatus.IN_PROGRESS]: [RequestStatus.PENDING_PAYMENT, RequestStatus.COMPLETED],
+  [RequestStatus.PENDING_PAYMENT]: [],
+  [RequestStatus.PAYMENT_REPORTED]: [RequestStatus.COMPLETED, RequestStatus.PENDING_PAYMENT],
+  [RequestStatus.PAYMENT_REJECTED]: [],
   [RequestStatus.COMPLETED]: [],
   [RequestStatus.CANCELLED]: [],
   [RequestStatus.EXPIRED]: [],
@@ -83,6 +104,9 @@ export const CLIENT_ALLOWED_TRANSITIONS: Record<RequestStatus, RequestStatus[]> 
   [RequestStatus.ACCEPTED]: [RequestStatus.CANCELLED],
   [RequestStatus.ON_THE_WAY]: [],
   [RequestStatus.IN_PROGRESS]: [],
+  [RequestStatus.PENDING_PAYMENT]: [],
+  [RequestStatus.PAYMENT_REPORTED]: [],
+  [RequestStatus.PAYMENT_REJECTED]: [],
   [RequestStatus.COMPLETED]: [],
   [RequestStatus.CANCELLED]: [],
   [RequestStatus.EXPIRED]: [],
@@ -97,6 +121,9 @@ export const SYSTEM_ALLOWED_TRANSITIONS: Record<RequestStatus, RequestStatus[]> 
   [RequestStatus.ACCEPTED]: [],
   [RequestStatus.ON_THE_WAY]: [],
   [RequestStatus.IN_PROGRESS]: [],
+  [RequestStatus.PENDING_PAYMENT]: [],
+  [RequestStatus.PAYMENT_REPORTED]: [],
+  [RequestStatus.PAYMENT_REJECTED]: [],
   [RequestStatus.COMPLETED]: [],
   [RequestStatus.CANCELLED]: [],
   [RequestStatus.EXPIRED]: [],

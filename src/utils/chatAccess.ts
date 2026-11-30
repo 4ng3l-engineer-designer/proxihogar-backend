@@ -18,6 +18,9 @@ export function getChatAccess(status: RequestStatus): ChatAccessInfo {
     case RequestStatus.ACCEPTED:
     case RequestStatus.ON_THE_WAY:
     case RequestStatus.IN_PROGRESS:
+    case RequestStatus.PENDING_PAYMENT:
+    case RequestStatus.PAYMENT_REPORTED:
+    case RequestStatus.PAYMENT_REJECTED:
       return {
         disponible: true,
         soloLectura: false,

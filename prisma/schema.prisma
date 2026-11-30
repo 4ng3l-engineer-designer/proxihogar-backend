@@ -22,6 +22,9 @@ enum RequestStatus {
   ACCEPTED
   ON_THE_WAY
   IN_PROGRESS
+  PENDING_PAYMENT
+  PAYMENT_REPORTED
+  PAYMENT_REJECTED
   COMPLETED
   CANCELLED
   EXPIRED
@@ -178,10 +181,14 @@ model Request {
   descripcion   String
   radio         String         @default("5km")
   categoriaSlug String?
-  status        RequestStatus  @default(PENDING)
-  latitude      Float?
-  longitude     Float?
-  createdAt     DateTime       @default(now())
+  status              RequestStatus  @default(PENDING)
+  latitude            Float?
+  longitude           Float?
+  metodoPago          String?
+  numeroOperacion     String?
+  pagoReportadoAt     DateTime?
+  pagoRechazadoMotivo String?
+  createdAt           DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
 
   // Relaciones

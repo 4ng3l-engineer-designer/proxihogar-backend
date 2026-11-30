@@ -177,3 +177,27 @@ export function emitReviewNew(requestId: string, review: any): void {
     io.to(`request:${requestId}`).emit("review:new", review);
   }
 }
+
+export function emitPaymentReported(
+  requestId: string,
+  payload: { requestId: string; metodoPago: string; numeroOperacion: string | null }
+): void {
+  if (io) {
+    io.to(`request:${requestId}`).emit("payment:reported", payload);
+  }
+}
+
+export function emitPaymentConfirmed(requestId: string, payload: { requestId: string }): void {
+  if (io) {
+    io.to(`request:${requestId}`).emit("payment:confirmed", payload);
+  }
+}
+
+export function emitPaymentRejected(
+  requestId: string,
+  payload: { requestId: string; motivo: string }
+): void {
+  if (io) {
+    io.to(`request:${requestId}`).emit("payment:rejected", payload);
+  }
+}
