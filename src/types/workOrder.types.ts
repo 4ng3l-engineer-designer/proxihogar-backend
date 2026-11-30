@@ -31,6 +31,7 @@ export interface OrdenTrabajoResumen {
   paidAt: Date | null;
   evidenciaUrl: string | null;
   evidenciaSubidaAt: Date | null;
+  expiraEn?: Date | null;
 }
 
 export interface WorkOrderResponse extends OrdenTrabajoResumen {

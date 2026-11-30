@@ -289,6 +289,7 @@ export class RequestService {
     const summaries = await this.messageRepository.getChatSummariesForRequests([id], clientId);
     mapped.mensajesNoLeidos = summaries.get(id)?.mensajesNoLeidos ?? 0;
     mapped.resena = request.review ? formatReviewResponse(request.review) : null;
+    await this.signRequestMediaUrls(mapped, request.firmaUrl, request.workOrder?.evidenciaUrl);
     return mapped;
   }
 
@@ -491,6 +492,7 @@ export class RequestService {
     const summaries = await this.messageRepository.getChatSummariesForRequests([requestId], userId);
     mapped.mensajesNoLeidos = summaries.get(requestId)?.mensajesNoLeidos ?? 0;
     mapped.resena = request.review ? formatReviewResponse(request.review) : null;
+    await this.signRequestMediaUrls(mapped, request.firmaUrl, request.workOrder?.evidenciaUrl);
     return mapped;
   }
 
@@ -520,6 +522,10 @@ export class RequestService {
       }),
       chat: getChatAccess(r.status),
       ordenTrabajo: r.workOrder ? mapOrdenTrabajoResumen(r.workOrder) : null,
+      metodoPago: r.metodoPago ?? null,
+      numeroOperacion: r.numeroOperacion ?? null,
+      pagoReportadoAt: r.pagoReportadoAt ?? null,
+      pagoRechazadoMotivo: r.pagoRechazadoMotivo ?? null,
       firmaUrl: r.firmaUrl ?? null,
       firmadoAt: r.firmadoAt ?? null,
     };
@@ -1265,8 +1271,36 @@ export class RequestService {
       }),
       chat: getChatAccess(request.status),
       ordenTrabajo: request.workOrder ? mapOrdenTrabajoResumen(request.workOrder) : null,
+      metodoPago: request.metodoPago ?? null,
+      numeroOperacion: request.numeroOperacion ?? null,
+      pagoReportadoAt: request.pagoReportadoAt ?? null,
+      pagoRechazadoMotivo: request.pagoRechazadoMotivo ?? null,
       firmaUrl: request.firmaUrl ?? null,
       firmadoAt: request.firmadoAt ?? null,
     };
+  }
+
+  private async signRequestMediaUrls(
+    target: Pick<RequestResponse, "firmaUrl" | "expiraEn" | "ordenTrabajo">,
+    rawFirmaPath: string | null | undefined,
+    rawEvidenciaPath: string | null | undefined
+  ): Promise<void> {
+    if (rawFirmaPath && !rawFirmaPath.startsWith("http")) {
+      const signed = await createSignedStorageUrl(rawFirmaPath, 3600, "firmas");
+      target.firmaUrl = signed.url;
+      target.expiraEn = signed.expiraEn;
+    } else {
+      target.expiraEn = null;
+    }
+
+    if (target.ordenTrabajo) {
+      if (rawEvidenciaPath && !rawEvidenciaPath.startsWith("http")) {
+        const signed = await createSignedStorageUrl(rawEvidenciaPath, 3600, "evidencias");
+        target.ordenTrabajo.evidenciaUrl = signed.url;
+        target.ordenTrabajo.expiraEn = signed.expiraEn;
+      } else {
+        target.ordenTrabajo.expiraEn = null;
+      }
+    }
   }
 }

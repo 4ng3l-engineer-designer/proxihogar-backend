@@ -135,7 +135,7 @@ export function emitChatMessage(requestId: string, message: MessageSocketPayload
 
 export function emitRequestStatus(
   requestId: string,
-  payload: { requestId: string; status: string; estado: any; chat: any }
+  payload: { requestId: string; status: string; estado?: any; chat?: any; updatedAt?: Date }
 ): void {
   if (io) {
     io.to(`request:${requestId}`).emit("request:status", payload);

@@ -176,7 +176,15 @@ export class WorkOrderService {
       throw new HttpError(404, "No existe una orden de trabajo para esta solicitud.");
     }
 
-    return this.mapWorkOrderResponse(order);
+    const mapped = this.mapWorkOrderResponse(order);
+    if (order.evidenciaUrl && !order.evidenciaUrl.startsWith("http")) {
+      const signed = await createSignedStorageUrl(order.evidenciaUrl, 3600, EVIDENCIAS_BUCKET);
+      mapped.evidenciaUrl = signed.url;
+      mapped.expiraEn = signed.expiraEn;
+    } else {
+      mapped.expiraEn = null;
+    }
+    return mapped;
   }
 
   async payWorkOrder(
@@ -243,7 +251,7 @@ export class WorkOrderService {
     requestId: string,
     workerUserId: string,
     file: Express.Multer.File | undefined
-  ): Promise<{ message: string; evidenciaUrl: string }> {
+  ): Promise<{ message: string; evidenciaUrl: string; expiraEn: Date }> {
     const tech = await this.technicianRepository.findByUserId(workerUserId);
     if (!tech) {
       throw new HttpError(404, "Solicitud no encontrada.");
@@ -292,14 +300,17 @@ export class WorkOrderService {
     }
 
     let evidenciaUrl: string;
+    let expiraEn: Date;
     try {
       const signed = await createSignedStorageUrl(storagePath, 3600, EVIDENCIAS_BUCKET);
       evidenciaUrl = signed.url;
+      expiraEn = signed.expiraEn;
 
+      // Guardar solo el path en BD; la signed URL se genera al leer
       await prisma.workOrder.update({
         where: { id: order.id },
         data: {
-          evidenciaUrl,
+          evidenciaUrl: storagePath,
           evidenciaSubidaAt: new Date(),
         },
       });
@@ -311,6 +322,7 @@ export class WorkOrderService {
     return {
       message: "Evidencia subida exitosamente",
       evidenciaUrl,
+      expiraEn,
     };
   }
 

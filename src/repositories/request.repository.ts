@@ -252,6 +252,25 @@ export class RequestRepository {
         }
       }
 
+      // No permitir pasar a PENDING_PAYMENT sin orden de trabajo en estado SENT
+      if (
+        userRole === Role.WORKER &&
+        current.status === RequestStatus.IN_PROGRESS &&
+        nextStatus === RequestStatus.PENDING_PAYMENT
+      ) {
+        const workOrder = await tx.workOrder.findUnique({
+          where: { requestId: id },
+          select: { status: true },
+        });
+
+        if (!workOrder || workOrder.status !== WorkOrderStatus.SENT) {
+          throw new HttpError(
+            400,
+            "Debe enviar la orden de trabajo antes de solicitar el pago"
+          );
+        }
+      }
+
       // Si el técnico intenta pasar manualmente a COMPLETED y existe orden SENT, bloquear hasta que pague el cliente
       if (
         userRole === Role.WORKER &&

@@ -1,12 +1,14 @@
 // src/services/payment.service.ts
-import { RequestStatus, Role } from "@prisma/client";
+import { PaymentMethod, RequestStatus, Role, WorkOrderStatus } from "@prisma/client";
 import { prisma } from "../utils/prisma";
 import { HttpError } from "../utils/errors";
 import { calcularNivel } from "./nivel.service";
+import { getChatAccess } from "../utils/chatAccess";
 import {
   emitPaymentConfirmed,
   emitPaymentRejected,
   emitPaymentReported,
+  emitRequestStatus,
 } from "../realtime/socket";
 
 export interface PublicPaymentMethodItem {
@@ -31,6 +33,7 @@ export class PaymentService {
         id: true,
         clientId: true,
         technicianId: true,
+        status: true,
       },
     });
 
@@ -40,6 +43,16 @@ export class PaymentService {
 
     if (!request.technicianId) {
       throw new HttpError(404, "La solicitud no tiene técnico asignado.");
+    }
+
+    if (
+      request.status !== RequestStatus.PENDING_PAYMENT &&
+      request.status !== RequestStatus.PAYMENT_REPORTED
+    ) {
+      throw new HttpError(
+        409,
+        "Los métodos de pago solo están disponibles durante el proceso de pago"
+      );
     }
 
     // Garantizar que EFECTIVO exista para el técnico
@@ -146,14 +159,19 @@ export class PaymentService {
       );
     }
 
-    await prisma.$transaction(async (tx) => {
-      await tx.request.update({
+    const updated = await prisma.$transaction(async (tx) => {
+      const updatedReq = await tx.request.update({
         where: { id: requestId },
         data: {
           metodoPago,
           numeroOperacion,
           pagoReportadoAt: new Date(),
           status: RequestStatus.PAYMENT_REPORTED,
+        },
+        select: {
+          id: true,
+          status: true,
+          updatedAt: true,
         },
       });
 
@@ -165,12 +183,20 @@ export class PaymentService {
           changedByRole: Role.CLIENT,
         },
       });
+
+      return updatedReq;
     });
 
     emitPaymentReported(requestId, {
       requestId,
       metodoPago,
       numeroOperacion,
+    });
+    emitRequestStatus(requestId, {
+      requestId: updated.id,
+      status: updated.status,
+      updatedAt: updated.updatedAt,
+      chat: getChatAccess(updated.status),
     });
 
     return { message: "Pago reportado exitosamente" };
@@ -195,6 +221,11 @@ export class PaymentService {
         id: true,
         technicianId: true,
         status: true,
+        metodoPago: true,
+        numeroOperacion: true,
+        workOrder: {
+          select: { id: true },
+        },
       },
     });
 
@@ -209,13 +240,37 @@ export class PaymentService {
       );
     }
 
-    await prisma.$transaction(async (tx) => {
-      await tx.request.update({
+    const paidAt = new Date();
+    const validPaymentMethod =
+      request.metodoPago &&
+      Object.values(PaymentMethod).includes(request.metodoPago as PaymentMethod)
+        ? (request.metodoPago as PaymentMethod)
+        : null;
+
+    const updated = await prisma.$transaction(async (tx) => {
+      const updatedReq = await tx.request.update({
         where: { id: requestId },
         data: {
           status: RequestStatus.COMPLETED,
         },
+        select: {
+          id: true,
+          status: true,
+          updatedAt: true,
+        },
       });
+
+      if (request.workOrder) {
+        await tx.workOrder.update({
+          where: { id: request.workOrder.id },
+          data: {
+            status: WorkOrderStatus.PAID,
+            paymentMethod: validPaymentMethod,
+            paymentReference: request.numeroOperacion ?? null,
+            paidAt,
+          },
+        });
+      }
 
       await tx.requestStatusLog.create({
         data: {
@@ -230,11 +285,19 @@ export class PaymentService {
         where: { id: tech.id },
         data: { cantidadTrabajos: { increment: 1 } },
       });
+
+      return updatedReq;
     });
 
     await calcularNivel(tech.id);
 
     emitPaymentConfirmed(requestId, { requestId });
+    emitRequestStatus(requestId, {
+      requestId: updated.id,
+      status: updated.status,
+      updatedAt: updated.updatedAt,
+      chat: getChatAccess(updated.status),
+    });
 
     return { message: "Pago confirmado" };
   }
@@ -279,14 +342,19 @@ export class PaymentService {
       );
     }
 
-    await prisma.$transaction(async (tx) => {
-      await tx.request.update({
+    const updated = await prisma.$transaction(async (tx) => {
+      const updatedReq = await tx.request.update({
         where: { id: requestId },
         data: {
           pagoRechazadoMotivo: motivo,
           numeroOperacion: null,
           pagoReportadoAt: null,
           status: RequestStatus.PENDING_PAYMENT,
+        },
+        select: {
+          id: true,
+          status: true,
+          updatedAt: true,
         },
       });
 
@@ -299,9 +367,17 @@ export class PaymentService {
           motivo,
         },
       });
+
+      return updatedReq;
     });
 
     emitPaymentRejected(requestId, { requestId, motivo });
+    emitRequestStatus(requestId, {
+      requestId: updated.id,
+      status: updated.status,
+      updatedAt: updated.updatedAt,
+      chat: getChatAccess(updated.status),
+    });
 
     return { message: "Pago rechazado" };
   }

@@ -40,7 +40,7 @@ export class FirmaService {
     requestId: string,
     clientUserId: string,
     file: Express.Multer.File | undefined
-  ): Promise<{ message: string; firmaUrl: string }> {
+  ): Promise<{ message: string; firmaUrl: string; expiraEn: Date }> {
     const request = await prisma.request.findUnique({
       where: { id: requestId },
       select: {
@@ -94,14 +94,17 @@ export class FirmaService {
     }
 
     let firmaUrl: string;
+    let expiraEn: Date;
     try {
       const signed = await createSignedStorageUrl(storagePath, 3600, FIRMAS_BUCKET);
       firmaUrl = signed.url;
+      expiraEn = signed.expiraEn;
 
+      // Guardar solo el path en BD; la signed URL se genera al leer
       await prisma.request.update({
         where: { id: requestId },
         data: {
-          firmaUrl,
+          firmaUrl: storagePath,
           firmadoAt: new Date(),
         },
       });
@@ -115,6 +118,7 @@ export class FirmaService {
     return {
       message: "Firma registrada exitosamente",
       firmaUrl,
+      expiraEn,
     };
   }
 }

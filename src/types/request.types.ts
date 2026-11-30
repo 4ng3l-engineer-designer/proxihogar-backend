@@ -86,8 +86,13 @@ export interface RequestResponse {
   estado: EstadoSolicitudResponse;
   chat: ChatAccessInfo;
   ordenTrabajo: OrdenTrabajoResumen | null;
+  metodoPago?: string | null;
+  numeroOperacion?: string | null;
+  pagoReportadoAt?: Date | null;
+  pagoRechazadoMotivo?: string | null;
   firmaUrl?: string | null;
   firmadoAt?: Date | null;
+  expiraEn?: Date | null;
   resena?: ReviewItemResponse | null;
   mensajesNoLeidos?: number;
   ultimoMensaje?: UltimoMensajeResumen | null;
@@ -114,8 +119,13 @@ export interface WorkerRequestResponse {
   estado: EstadoSolicitudResponse;
   chat: ChatAccessInfo;
   ordenTrabajo: OrdenTrabajoResumen | null;
+  metodoPago?: string | null;
+  numeroOperacion?: string | null;
+  pagoReportadoAt?: Date | null;
+  pagoRechazadoMotivo?: string | null;
   firmaUrl?: string | null;
   firmadoAt?: Date | null;
+  expiraEn?: Date | null;
   resena?: ReviewItemResponse | null;
   mensajesNoLeidos?: number;
   ultimoMensaje?: UltimoMensajeResumen | null;
