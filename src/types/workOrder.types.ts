@@ -29,6 +29,8 @@ export interface OrdenTrabajoResumen {
   paymentMethod: PaymentMethod | null;
   paymentReference: string | null;
   paidAt: Date | null;
+  evidenciaUrl: string | null;
+  evidenciaSubidaAt: Date | null;
 }
 
 export interface WorkOrderResponse extends OrdenTrabajoResumen {

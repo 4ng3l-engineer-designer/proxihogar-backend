@@ -14,6 +14,35 @@ import { HttpError } from "../utils/errors";
 import { formatTarifa, MONEDA } from "../utils/currency";
 import { emitRequestStatus, emitWorkOrderPaid, emitWorkOrderSent } from "../realtime/socket";
 import { calcularNivel } from "./nivel.service";
+import { MAX_EVIDENCIA_SIZE_BYTES } from "../middlewares/upload.middleware";
+import {
+  createSignedStorageUrl,
+  deleteFromStorage,
+  uploadToStorage,
+} from "../utils/storage";
+import { prisma } from "../utils/prisma";
+
+const EVIDENCIAS_BUCKET = "evidencias";
+
+function detectEvidenciaImageFormat(buffer: Buffer): { mime: string } | null {
+  if (!buffer || buffer.length < 4) {
+    return null;
+  }
+  // PNG: 89 50 4E 47
+  if (
+    buffer[0] === 0x89 &&
+    buffer[1] === 0x50 &&
+    buffer[2] === 0x4e &&
+    buffer[3] === 0x47
+  ) {
+    return { mime: "image/png" };
+  }
+  // JPEG: FF D8 FF
+  if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
+    return { mime: "image/jpeg" };
+  }
+  return null;
+}
 
 export function mapOrdenTrabajoResumen(order: WorkOrder): OrdenTrabajoResumen {
   const items = Array.isArray(order.items) ? (order.items as unknown as WorkOrderItemDto[]) : [];
@@ -28,6 +57,8 @@ export function mapOrdenTrabajoResumen(order: WorkOrder): OrdenTrabajoResumen {
     paymentMethod: order.paymentMethod,
     paymentReference: order.paymentReference,
     paidAt: order.paidAt,
+    evidenciaUrl: order.evidenciaUrl ?? null,
+    evidenciaSubidaAt: order.evidenciaSubidaAt ?? null,
   };
 }
 
@@ -205,6 +236,81 @@ export class WorkOrderService {
     return {
       orden: mappedOrder,
       solicitud: mappedRequest,
+    };
+  }
+
+  async uploadEvidencia(
+    requestId: string,
+    workerUserId: string,
+    file: Express.Multer.File | undefined
+  ): Promise<{ message: string; evidenciaUrl: string }> {
+    const tech = await this.technicianRepository.findByUserId(workerUserId);
+    if (!tech) {
+      throw new HttpError(404, "Solicitud no encontrada.");
+    }
+
+    const request = await this.requestRepository.findById(requestId);
+    if (!request || request.technicianId !== tech.id) {
+      throw new HttpError(404, "Solicitud no encontrada.");
+    }
+
+    const order = await this.workOrderRepository.findByRequestId(requestId);
+    if (!order) {
+      throw new HttpError(404, "No existe una orden de trabajo para esta solicitud.");
+    }
+
+    if (!file || !file.buffer || file.buffer.length === 0) {
+      throw new HttpError(400, "El archivo de evidencia en el campo 'evidencia' es obligatorio.");
+    }
+
+    if (file.size > MAX_EVIDENCIA_SIZE_BYTES || file.buffer.length > MAX_EVIDENCIA_SIZE_BYTES) {
+      throw new HttpError(400, "La imagen de evidencia no puede superar los 5 MB.");
+    }
+
+    const detected = detectEvidenciaImageFormat(file.buffer);
+    if (!detected) {
+      throw new HttpError(
+        400,
+        "Formato de evidencia no permitido. Solo se aceptan imágenes PNG o JPEG."
+      );
+    }
+
+    const storagePath = `evidencias/${order.id}.png`;
+
+    // Si ya había una evidencia anterior, eliminarla antes de subir la nueva
+    if (order.evidenciaSubidaAt) {
+      await deleteFromStorage([storagePath], EVIDENCIAS_BUCKET);
+    }
+
+    try {
+      await uploadToStorage(storagePath, file.buffer, detected.mime, EVIDENCIAS_BUCKET);
+    } catch {
+      throw new HttpError(
+        502,
+        "No se pudo subir la imagen de evidencia en este momento. Intenta de nuevo."
+      );
+    }
+
+    let evidenciaUrl: string;
+    try {
+      const signed = await createSignedStorageUrl(storagePath, 3600, EVIDENCIAS_BUCKET);
+      evidenciaUrl = signed.url;
+
+      await prisma.workOrder.update({
+        where: { id: order.id },
+        data: {
+          evidenciaUrl,
+          evidenciaSubidaAt: new Date(),
+        },
+      });
+    } catch (error) {
+      await deleteFromStorage([storagePath], EVIDENCIAS_BUCKET);
+      throw error;
+    }
+
+    return {
+      message: "Evidencia subida exitosamente",
+      evidenciaUrl,
     };
   }
 

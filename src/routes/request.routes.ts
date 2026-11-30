@@ -5,7 +5,12 @@ import { RequestController } from "../controllers/request.controller";
 import { WorkOrderController } from "../controllers/workOrder.controller";
 import { ReviewController } from "../controllers/review.controller";
 import { authenticate, requireRole } from "../middlewares/auth.middleware";
-import { uploadChatAudio, uploadChatImage, uploadChatVideo } from "../middlewares/upload.middleware";
+import {
+  uploadChatAudio,
+  uploadChatImage,
+  uploadChatVideo,
+  uploadEvidencia,
+} from "../middlewares/upload.middleware";
 
 const router = Router();
 const requestController = new RequestController();
@@ -32,6 +37,12 @@ router.post("/:id/messages", requestController.createMessage);
 
 // Orden de trabajo y pago (C56)
 router.post("/:id/work-order", requireRole(Role.WORKER), workOrderController.create);
+router.post(
+  "/:id/work-order/evidencia",
+  requireRole(Role.WORKER),
+  uploadEvidencia,
+  workOrderController.uploadEvidencia
+);
 router.patch("/:id/work-order/send", requireRole(Role.WORKER), workOrderController.send);
 router.get("/:id/work-order", workOrderController.getByRequestId);
 router.post("/:id/work-order/pay", requireRole(Role.CLIENT), workOrderController.pay);

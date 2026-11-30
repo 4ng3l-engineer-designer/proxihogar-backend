@@ -78,5 +78,26 @@ export class WorkOrderController {
       });
     }
   };
+
+  uploadEvidencia = async (req: Request, res: Response): Promise<void> => {
+    try {
+      const workerUserId = req.user!.id;
+      const result = await this.workOrderService.uploadEvidencia(
+        req.params.id,
+        workerUserId,
+        req.file
+      );
+      res.status(200).json(result);
+    } catch (error) {
+      if (error instanceof HttpError) {
+        res.status(error.statusCode).json({ error: error.message });
+        return;
+      }
+      console.error("Error al subir evidencia de orden de trabajo:", error);
+      res.status(500).json({
+        error: "Ocurrió un error interno al procesar la solicitud.",
+      });
+    }
+  };
 }
 
