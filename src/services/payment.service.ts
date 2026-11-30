@@ -4,6 +4,7 @@ import { prisma } from "../utils/prisma";
 import { HttpError } from "../utils/errors";
 import { calcularNivel } from "./nivel.service";
 import { getChatAccess } from "../utils/chatAccess";
+import { createSignedStorageUrl } from "../utils/storage";
 import {
   emitPaymentConfirmed,
   emitPaymentRejected,
@@ -18,6 +19,8 @@ export interface PublicPaymentMethodItem {
   banco: string | null;
   numeroCuenta: string | null;
   cci: string | null;
+  qrUrl?: string | null;
+  expiraEn?: Date | null;
 }
 
 const OPERATION_NUMBER_REQUIRED_TYPES = new Set(["YAPE", "PLIN", "TRANSFERENCIA"]);
@@ -34,6 +37,11 @@ export class PaymentService {
         clientId: true,
         technicianId: true,
         status: true,
+        technician: {
+          select: {
+            consentimientoPagoAt: true,
+          },
+        },
       },
     });
 
@@ -52,6 +60,13 @@ export class PaymentService {
       throw new HttpError(
         409,
         "Los métodos de pago solo están disponibles durante el proceso de pago"
+      );
+    }
+
+    if (!request.technician?.consentimientoPagoAt) {
+      throw new HttpError(
+        403,
+        "El técnico aún no ha autorizado compartir sus datos de cobro"
       );
     }
 
@@ -84,10 +99,39 @@ export class PaymentService {
         banco: true,
         numeroCuenta: true,
         cci: true,
+        qrUrl: true,
       },
     });
 
-    return { metodos: rows };
+    const metodos: PublicPaymentMethodItem[] = await Promise.all(
+      rows.map(async (row) => {
+        let qrUrl: string | null = null;
+        let expiraEn: Date | null = null;
+
+        if ((row.tipo === "YAPE" || row.tipo === "PLIN") && row.qrUrl) {
+          if (!row.qrUrl.startsWith("http")) {
+            const signed = await createSignedStorageUrl(row.qrUrl, 3600, "qr-pagos");
+            qrUrl = signed.url;
+            expiraEn = signed.expiraEn;
+          } else {
+            qrUrl = row.qrUrl;
+          }
+        }
+
+        return {
+          tipo: row.tipo,
+          numeroCelular: row.numeroCelular,
+          titularNombre: row.titularNombre,
+          banco: row.banco,
+          numeroCuenta: row.numeroCuenta,
+          cci: row.cci,
+          qrUrl,
+          expiraEn,
+        };
+      })
+    );
+
+    return { metodos };
   }
 
   async reportPayment(
@@ -149,6 +193,9 @@ export class PaymentService {
         throw new HttpError(400, "El campo 'numeroOperacion' debe ser texto.");
       }
       const trimmed = body.numeroOperacion.trim();
+      if (trimmed.length > 30) {
+        throw new HttpError(400, "El número de operación no puede superar los 30 caracteres.");
+      }
       numeroOperacion = trimmed.length > 0 ? trimmed : null;
     }
 
@@ -312,6 +359,9 @@ export class PaymentService {
     }
 
     const motivo = body.motivo.trim();
+    if (motivo.length > 200) {
+      throw new HttpError(400, "El motivo de rechazo no puede superar los 200 caracteres.");
+    }
 
     const tech = await prisma.technician.findUnique({
       where: { userId: workerUserId },

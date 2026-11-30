@@ -3,6 +3,7 @@ import { Router } from "express";
 import { Role } from "@prisma/client";
 import { PaymentMethodController } from "../controllers/paymentMethod.controller";
 import { authenticate, requireRole } from "../middlewares/auth.middleware";
+import { uploadQr } from "../middlewares/upload.middleware";
 
 const router = Router();
 const paymentMethodController = new PaymentMethodController();
@@ -15,6 +16,9 @@ router.get("/", paymentMethodController.getAll);
 
 // POST /api/technicians/me/metodos-cobro
 router.post("/", paymentMethodController.create);
+
+// POST /api/technicians/me/metodos-cobro/:metodoId/qr
+router.post("/:metodoId/qr", uploadQr, paymentMethodController.uploadQr);
 
 // PUT /api/technicians/me/metodos-cobro/:metodoId
 router.put("/:metodoId", paymentMethodController.update);

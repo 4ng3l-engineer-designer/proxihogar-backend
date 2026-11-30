@@ -70,5 +70,34 @@ export class PaymentMethodController {
       res.status(500).json({ error: "Error interno del servidor." });
     }
   };
+
+  uploadQr = async (req: Request, res: Response): Promise<void> => {
+    try {
+      const metodoId = req.params.metodoId as string;
+      const result = await this.paymentMethodService.uploadQr(req.user!.id, metodoId, req.file);
+      res.status(200).json(result);
+    } catch (error) {
+      if (error instanceof HttpError) {
+        res.status(error.statusCode).json({ error: error.message });
+        return;
+      }
+      console.error("Error en POST /api/technicians/me/metodos-cobro/:metodoId/qr:", error);
+      res.status(500).json({ error: "Error interno del servidor." });
+    }
+  };
+
+  registerConsent = async (req: Request, res: Response): Promise<void> => {
+    try {
+      const result = await this.paymentMethodService.registerPaymentConsent(req.user!.id);
+      res.status(200).json(result);
+    } catch (error) {
+      if (error instanceof HttpError) {
+        res.status(error.statusCode).json({ error: error.message });
+        return;
+      }
+      console.error("Error en POST /api/technicians/me/consentimiento-pago:", error);
+      res.status(500).json({ error: "Error interno del servidor." });
+    }
+  };
 }
 

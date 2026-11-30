@@ -4,12 +4,14 @@ import { Role } from "@prisma/client";
 import { TechnicianController } from "../controllers/technician.controller";
 import { RequestController } from "../controllers/request.controller";
 import { ReviewController } from "../controllers/review.controller";
+import { PaymentMethodController } from "../controllers/paymentMethod.controller";
 import { authenticate, requireRole } from "../middlewares/auth.middleware";
 
 const router = Router();
 const technicianController = new TechnicianController();
 const requestController = new RequestController();
 const reviewController = new ReviewController();
+const paymentMethodController = new PaymentMethodController();
 
 // Rutas del perfil propio del técnico (protegidas para WORKER)
 // Deben ir antes de /:id para evitar colisión de ruta
@@ -46,6 +48,13 @@ router.post(
   authenticate,
   requireRole(Role.WORKER),
   technicianController.updateLocation
+);
+
+router.post(
+  "/me/consentimiento-pago",
+  authenticate,
+  requireRole(Role.WORKER),
+  paymentMethodController.registerConsent
 );
 
 router.patch(

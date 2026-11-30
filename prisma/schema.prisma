@@ -130,10 +130,11 @@ model Technician {
   ubicacionActualLat Float?
   ubicacionActualLng Float?
   ubicacionActualAt  DateTime?
-  disponible         Boolean     @default(true)
-  experienciaAnios Int
-  categoriaId      String?
-  createdAt        DateTime    @default(now())
+  disponible           Boolean     @default(true)
+  experienciaAnios     Int
+  categoriaId          String?
+  consentimientoPagoAt DateTime?
+  createdAt            DateTime    @default(now())
   updatedAt        DateTime    @updatedAt
 
   // Relaciones
@@ -282,6 +283,8 @@ model TechnicianPaymentMethod {
   banco         String?
   numeroCuenta  String?
   cci           String?
+  qrUrl         String?
+  qrSubidoAt    DateTime?
   activo        Boolean    @default(true)
   createdAt     DateTime   @default(now())
   updatedAt     DateTime   @updatedAt
