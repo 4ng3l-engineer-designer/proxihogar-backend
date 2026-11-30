@@ -132,16 +132,46 @@ export class PaymentMethodService {
     }
   }
 
-  async getMyPaymentMethods(userId: string): Promise<{ metodos: TechnicianPaymentMethod[] }> {
-    const tecnicoId = await this.getTechnicianIdByUserId(userId);
-    await this.ensureEfectivoExists(tecnicoId);
+  async getMyPaymentMethods(userId: string): Promise<{
+    consentimientoPagoAt: Date | null;
+    metodos: Array<TechnicianPaymentMethod & { expiraEn: Date | null }>;
+  }> {
+    const tech = await prisma.technician.findUnique({
+      where: { userId },
+      select: { id: true, consentimientoPagoAt: true },
+    });
+    if (!tech) {
+      throw new HttpError(404, "Perfil de técnico no encontrado.");
+    }
 
-    const metodos = await prisma.technicianPaymentMethod.findMany({
-      where: { tecnicoId, activo: true },
+    await this.ensureEfectivoExists(tech.id);
+
+    const rows = await prisma.technicianPaymentMethod.findMany({
+      where: { tecnicoId: tech.id, activo: true },
       orderBy: { createdAt: "asc" },
     });
 
-    return { metodos };
+    const metodos = await Promise.all(
+      rows.map(async (m) => {
+        if (m.qrUrl && !m.qrUrl.startsWith("http")) {
+          const signed = await createSignedStorageUrl(m.qrUrl, 3600, QR_BUCKET);
+          return {
+            ...m,
+            qrUrl: signed.url,
+            expiraEn: signed.expiraEn,
+          };
+        }
+        return {
+          ...m,
+          expiraEn: null,
+        };
+      })
+    );
+
+    return {
+      consentimientoPagoAt: tech.consentimientoPagoAt ?? null,
+      metodos,
+    };
   }
 
   async createPaymentMethod(
@@ -271,12 +301,46 @@ export class PaymentMethodService {
       throw new HttpError(400, "No se puede eliminar el método de cobro EFECTIVO.");
     }
 
+    if (existing.qrUrl && !existing.qrUrl.startsWith("http")) {
+      await deleteFromStorage([existing.qrUrl], QR_BUCKET);
+    }
+
     await prisma.technicianPaymentMethod.update({
       where: { id: existing.id },
-      data: { activo: false },
+      data: {
+        activo: false,
+        qrUrl: null,
+        qrSubidoAt: null,
+      },
     });
 
     return { message: "Método de cobro eliminado" };
+  }
+
+  async deleteQr(userId: string, metodoId: string): Promise<{ message: string }> {
+    const tecnicoId = await this.getTechnicianIdByUserId(userId);
+
+    const existing = await prisma.technicianPaymentMethod.findFirst({
+      where: { id: metodoId, tecnicoId, activo: true },
+    });
+
+    if (!existing) {
+      throw new HttpError(404, "Método de cobro no encontrado.");
+    }
+
+    if (existing.qrUrl && !existing.qrUrl.startsWith("http")) {
+      await deleteFromStorage([existing.qrUrl], QR_BUCKET);
+    }
+
+    await prisma.technicianPaymentMethod.update({
+      where: { id: existing.id },
+      data: {
+        qrUrl: null,
+        qrSubidoAt: null,
+      },
+    });
+
+    return { message: "QR eliminado" };
   }
 
   async uploadQr(
@@ -371,6 +435,17 @@ export class PaymentMethodService {
       message: "Consentimiento registrado",
       consentimientoAt,
     };
+  }
+
+  async revokePaymentConsent(userId: string): Promise<{ message: string }> {
+    const tecnicoId = await this.getTechnicianIdByUserId(userId);
+
+    await prisma.technician.update({
+      where: { id: tecnicoId },
+      data: { consentimientoPagoAt: null },
+    });
+
+    return { message: "Consentimiento revocado" };
   }
 }
 

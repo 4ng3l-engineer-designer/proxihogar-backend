@@ -70,6 +70,7 @@ export interface TecnicoProfileResponse {
 
 export interface TecnicoOwnProfileResponse extends TecnicoProfileResponse {
   disponible: boolean;
+  consentimientoPagoAt: Date | null;
 }
 
 export interface UpdateTechnicianProfileDto {

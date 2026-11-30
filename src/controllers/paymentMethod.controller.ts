@@ -99,5 +99,34 @@ export class PaymentMethodController {
       res.status(500).json({ error: "Error interno del servidor." });
     }
   };
+
+  revokeConsent = async (req: Request, res: Response): Promise<void> => {
+    try {
+      const result = await this.paymentMethodService.revokePaymentConsent(req.user!.id);
+      res.status(200).json(result);
+    } catch (error) {
+      if (error instanceof HttpError) {
+        res.status(error.statusCode).json({ error: error.message });
+        return;
+      }
+      console.error("Error en DELETE /api/technicians/me/consentimiento-pago:", error);
+      res.status(500).json({ error: "Error interno del servidor." });
+    }
+  };
+
+  deleteQr = async (req: Request, res: Response): Promise<void> => {
+    try {
+      const metodoId = req.params.metodoId as string;
+      const result = await this.paymentMethodService.deleteQr(req.user!.id, metodoId);
+      res.status(200).json(result);
+    } catch (error) {
+      if (error instanceof HttpError) {
+        res.status(error.statusCode).json({ error: error.message });
+        return;
+      }
+      console.error("Error en DELETE /api/technicians/me/metodos-cobro/:metodoId/qr:", error);
+      res.status(500).json({ error: "Error interno del servidor." });
+    }
+  };
 }
 

@@ -473,6 +473,7 @@ export class TechnicianService {
       latitude: tech.latitude,
       longitude: tech.longitude,
       disponible: tech.disponible,
+      consentimientoPagoAt: tech.consentimientoPagoAt ?? null,
       resenas: formattedReviews,
     };
   }

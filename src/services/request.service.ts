@@ -468,13 +468,16 @@ export class RequestService {
       requests.map((r) => r.id),
       userId
     );
-    return requests.map((r) => {
-      const mapped = this.mapWorkerRequest(r);
-      const summary = summaries.get(r.id);
-      mapped.mensajesNoLeidos = summary?.mensajesNoLeidos ?? 0;
-      mapped.ultimoMensaje = summary?.ultimoMensaje ?? null;
-      return mapped;
-    });
+    return Promise.all(
+      requests.map(async (r) => {
+        const mapped = this.mapWorkerRequest(r);
+        const summary = summaries.get(r.id);
+        mapped.mensajesNoLeidos = summary?.mensajesNoLeidos ?? 0;
+        mapped.ultimoMensaje = summary?.ultimoMensaje ?? null;
+        await this.signRequestMediaUrls(mapped, r.firmaUrl, r.workOrder?.evidenciaUrl);
+        return mapped;
+      })
+    );
   }
 
   async getWorkerRequestById(requestId: string, userId: string): Promise<WorkerRequestResponse> {

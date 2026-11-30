@@ -20,6 +20,9 @@ router.post("/", paymentMethodController.create);
 // POST /api/technicians/me/metodos-cobro/:metodoId/qr
 router.post("/:metodoId/qr", uploadQr, paymentMethodController.uploadQr);
 
+// DELETE /api/technicians/me/metodos-cobro/:metodoId/qr
+router.delete("/:metodoId/qr", paymentMethodController.deleteQr);
+
 // PUT /api/technicians/me/metodos-cobro/:metodoId
 router.put("/:metodoId", paymentMethodController.update);
 

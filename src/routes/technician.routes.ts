@@ -57,6 +57,13 @@ router.post(
   paymentMethodController.registerConsent
 );
 
+router.delete(
+  "/me/consentimiento-pago",
+  authenticate,
+  requireRole(Role.WORKER),
+  paymentMethodController.revokeConsent
+);
+
 router.patch(
   "/me",
   authenticate,
